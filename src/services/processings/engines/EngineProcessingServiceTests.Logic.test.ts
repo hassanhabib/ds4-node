@@ -60,4 +60,24 @@ describe("EngineProcessingService logic", () => {
     expect(actualModelReady).toEqual(expectedModelReady);
     verifyNoOtherCalls(tests, []);
   });
+
+  it("ShouldCloseEngineModelWithItsSessions", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const first = await createSession(tests);
+    const second = await createSession(tests);
+    tests.engineServiceMock.freeSession.mockResolvedValue();
+    tests.engineServiceMock.closeEngine.mockResolvedValue();
+
+    // when
+    await tests.engineProcessingService.closeEngineModel();
+
+    // then
+    expect(tests.engineServiceMock.freeSession).toHaveBeenCalledTimes(2);
+    expect(tests.engineServiceMock.freeSession).toHaveBeenCalledWith(first.handle);
+    expect(tests.engineServiceMock.freeSession).toHaveBeenCalledWith(second.handle);
+    expect(tests.engineServiceMock.closeEngine).toHaveBeenCalledWith(opened.engine);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.freeSession, tests.engineServiceMock.closeEngine]);
+  });
 });
