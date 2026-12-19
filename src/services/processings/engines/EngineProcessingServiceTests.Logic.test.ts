@@ -298,4 +298,30 @@ describe("EngineProcessingService logic", () => {
     expect((last.value as { finishReason: string }).finishReason).toBe("cancelled");
     expect(tests.engineServiceMock.cancelGeneration).toHaveBeenCalledWith(created.handle);
   });
+
+  it("ShouldCancelGenerationIfCallerLeavesEarly", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    let endGeneration: (() => void) | undefined;
+    tests.engineServiceMock.cancelGeneration.mockImplementation(async () => endGeneration?.());
+    tests.engineServiceMock.generate.mockImplementation(
+      (_session, _request, _contextSize, onToken) =>
+        new Promise((resolve) => {
+          onToken(5);
+          endGeneration = () => resolve({ ...createRandomOutcome(), finishReason: "cancelled" });
+        }),
+    );
+    tests.engineServiceMock.retrieveIsThinkingControlToken.mockResolvedValue(false);
+    tests.engineServiceMock.retrieveTokenBytes.mockResolvedValue(bytesOf("a"));
+    const generation = tests.engineProcessingService.generate(created.session, createRandomGenerationRequest());
+
+    // when
+    await generation.next();
+    await generation.return(undefined as never);
+
+    // then
+    expect(tests.engineServiceMock.cancelGeneration).toHaveBeenCalledWith(created.handle);
+  });
 });
