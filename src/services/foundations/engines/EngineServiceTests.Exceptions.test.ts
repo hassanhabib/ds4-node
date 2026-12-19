@@ -123,4 +123,31 @@ describe("EngineService exceptions", () => {
       verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate, tests.loggingBrokerMock.logError]);
     },
   );
+
+  it("ShouldThrowDependencyValidationExceptionOnTokenizeIfAddonRefusesTheArgumentAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const argumentError = createErrorWithCode("DS4_ADDON_ARGUMENT");
+
+    const invalidArgumentEngineException = new InvalidArgumentEngineException(
+      "Invalid engine argument error occurred, fix the errors and try again.",
+      argumentError,
+    );
+
+    const expectedEngineDependencyValidationException = new EngineDependencyValidationException(
+      "Engine dependency validation error occurred, fix the errors and try again.",
+      invalidArgumentEngineException,
+    );
+
+    tests.engineBrokerMock.tokenizeText.mockRejectedValue(argumentError);
+
+    // when
+    const tokenizeTask = tests.engineService.tokenizeText(createEngineHandle(), createRandomString());
+
+    // then
+    const actualError = await tokenizeTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineDependencyValidationException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.tokenizeText, tests.loggingBrokerMock.logError]);
+  });
 });
