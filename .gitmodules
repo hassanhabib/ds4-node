@@ -1,0 +1,3 @@
+[submodule "deps/ds4"]
+	path = deps/ds4
+	url = https://github.com/antirez/ds4.git

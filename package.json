@@ -1,0 +1,67 @@
+{
+  "name": "ds4-node",
+  "version": "0.1.0",
+  "description": "Run the ds4 (DwarfStar) inference engine from Node.js: a native in-process binding behind a typed, Standard-compliant API.",
+  "author": {
+    "name": "Hassan Habib",
+    "email": "hassan@bestbytes.ai"
+  },
+  "license": "MIT",
+  "keywords": [
+    "ds4",
+    "dwarfstar",
+    "deepseek",
+    "glm",
+    "qwen",
+    "mistral",
+    "llm",
+    "inference",
+    "gguf",
+    "cuda",
+    "metal",
+    "rocm",
+    "napi",
+    "the-standard"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "bins/",
+    "metal/",
+    "scripts/fetch-native.mjs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "build:native": "node scripts/build-native.mjs",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "postinstall": "node scripts/fetch-native.mjs",
+    "prepack": "npm run clean && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@typescript-eslint/eslint-plugin": "^8.5.0",
+    "@typescript-eslint/parser": "^8.5.0",
+    "eslint": "^9.10.0",
+    "node-api-headers": "^1.9.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.6"
+  }
+}

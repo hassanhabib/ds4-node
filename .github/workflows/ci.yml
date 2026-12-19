@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    env:
+      DS4_NODE_SKIP_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # The engine compiled as a shared library and loaded into Node, on the backends a runner can
+  # build without a GPU: the CPU path on Linux (x64 and arm64) and Metal on Apple silicon. The
+  # CUDA and ROCm prebuilts are built by release.yml.
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            backend: cpu
+          - os: ubuntu-24.04-arm
+            backend: cpu
+          - os: macos-latest
+            backend: metal
+    runs-on: ${{ matrix.os }}
+    env:
+      DS4_NODE_SKIP_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/build-native.mjs --backend ${{ matrix.backend }} --cpu-flags "${{ runner.arch == 'ARM64' && '-march=armv8.2-a+dotprod' || (runner.os == 'macOS' && '-mcpu=apple-m1' || '-march=x86-64-v3') }}"
+      - run: node scripts/smoke-native.mjs ${{ matrix.backend }}

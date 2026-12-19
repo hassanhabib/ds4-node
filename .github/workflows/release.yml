@@ -1,0 +1,100 @@
+name: Release
+
+# Builds the prebuilt addon for every target ds4 runs on and attaches each as
+# ds4-addon-<target>.tar.gz to the GitHub release of the pushed tag, which is where
+# scripts/fetch-native.mjs looks at `npm install`. The tag must equal package.json's version.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches package.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "v$VERSION" != "${GITHUB_REF_NAME}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match package.json version $VERSION"
+            exit 1
+          fi
+
+  prebuilt:
+    needs: verify-tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: darwin-arm64-metal
+            os: macos-latest
+            backend: metal
+            cpu_flags: "-mcpu=apple-m1"
+          - name: linux-x64-cuda
+            os: ubuntu-24.04
+            backend: cuda
+            cpu_flags: "-march=x86-64-v3"
+            cuda_arch: "sm_89"
+            cuda_repo: x86_64
+          - name: linux-arm64-cuda
+            os: ubuntu-24.04-arm
+            backend: cuda
+            cpu_flags: "-march=armv8.2-a+dotprod"
+            cuda_arch: "sm_121"
+            cuda_repo: sbsa
+          - name: linux-x64-rocm
+            os: ubuntu-24.04
+            backend: rocm
+            cpu_flags: "-march=x86-64-v3"
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.backend == 'rocm' }}
+    env:
+      DS4_NODE_SKIP_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Install CUDA toolkit
+        if: matrix.backend == 'cuda'
+        run: |
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/${{ matrix.cuda_repo }}/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends cuda-nvcc-13-0 cuda-cudart-dev-13-0 libcublas-dev-13-0 libcurand-dev-13-0
+          echo "CUDA_HOME=/usr/local/cuda-13.0" >> "$GITHUB_ENV"
+          echo "/usr/local/cuda-13.0/bin" >> "$GITHUB_PATH"
+
+      - name: Install ROCm toolkit
+        if: matrix.backend == 'rocm'
+        run: |
+          wget -q https://repo.radeon.com/amdgpu-install/latest/ubuntu/noble/amdgpu-install_7.1.70100-1_all.deb -O amdgpu-install.deb
+          sudo apt-get install -y ./amdgpu-install.deb
+          sudo amdgpu-install -y --usecase=rocm --no-dkms
+          echo "/opt/rocm/bin" >> "$GITHUB_PATH"
+
+      - name: Build the addon
+        run: |
+          node scripts/build-native.mjs --backend ${{ matrix.backend }} --cpu-flags "${{ matrix.cpu_flags }}" ${{ matrix.cuda_arch && format('--cuda-arch {0}', matrix.cuda_arch) || '' }}
+
+      - name: Smoke the addon
+        # A CUDA or ROCm addon loads only where its runtime libraries are; the runners have none.
+        if: matrix.backend == 'metal'
+        run: node scripts/smoke-native.mjs ${{ matrix.backend }}
+
+      - name: Pack
+        run: tar -czf ds4-addon-${{ matrix.name }}.tar.gz -C bins/${{ matrix.name }} .
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ds4-addon-${{ matrix.name }}.tar.gz

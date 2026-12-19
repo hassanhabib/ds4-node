@@ -1,0 +1,8 @@
+node_modules/
+dist/
+bins/
+build/
+*.tgz
+coverage/
+*.o
+*.node
