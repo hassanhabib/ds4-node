@@ -108,4 +108,18 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.createSession).toHaveBeenCalledWith(opened.engine, inputContextSize);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.createSession]);
   });
+
+  it("ShouldCreateEngineSessionWithTheModelsContext", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    tests.engineServiceMock.createSession.mockResolvedValue(createSessionHandle());
+
+    // when
+    const actualSession = await tests.engineProcessingService.createEngineSession();
+
+    // then
+    expect(actualSession.contextSize).toBe(opened.contextSize);
+    expect(tests.engineServiceMock.createSession).toHaveBeenCalledWith(opened.engine, opened.contextSize);
+  });
 });
