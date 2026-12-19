@@ -80,4 +80,15 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.closeEngine).toHaveBeenCalledWith(opened.engine);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.freeSession, tests.engineServiceMock.closeEngine]);
   });
+
+  it("ShouldCloseEngineModelWhenNoneIsOpen", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+
+    // when
+    await tests.engineProcessingService.closeEngineModel();
+
+    // then
+    verifyNoOtherCalls(tests, []);
+  });
 });
