@@ -389,4 +389,21 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.retrieveTokenBytes).toHaveBeenCalledWith(opened.engine, inputTokenId);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveTokenBytes]);
   });
+
+  it("ShouldRetrieveDefaultSampling", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const created = await createSession(tests);
+    const expectedSampling = { temperature: 0.7, topP: 0.8, topK: 20, minP: 0, presencePenalty: 1.5 };
+    tests.engineServiceMock.retrieveDefaultSampling.mockResolvedValue(expectedSampling);
+
+    // when
+    const actualSampling = await tests.engineProcessingService.retrieveDefaultSampling(created.session, "none");
+
+    // then
+    expect(actualSampling).toEqual(expectedSampling);
+    expect(tests.engineServiceMock.retrieveDefaultSampling).toHaveBeenCalledWith(opened.engine, "none", created.session.contextSize);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveDefaultSampling]);
+  });
 });
