@@ -98,4 +98,18 @@ describe("EngineService validations", () => {
     const actualError = await openTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidEngineOpenException);
   });
+
+  it("ShouldThrowValidationExceptionIfEngineHandleIsNullAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const nullEngine = null as unknown as EngineHandle;
+    const invalidEngineHandleException = new InvalidEngineHandleException("Engine handle is null. Open an engine and try again.");
+
+    // when
+    const closeTask = tests.engineService.closeEngine(nullEngine);
+
+    // then
+    const actualError = await closeTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidEngineHandleException);
+  });
 });
