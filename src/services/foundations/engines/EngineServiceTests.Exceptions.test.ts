@@ -93,4 +93,34 @@ describe("EngineService exceptions", () => {
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.createSession, tests.loggingBrokerMock.logError]);
   });
+
+  it.each(["DS4_ENGINE_CLOSED", "DS4_SESSION_FREED"])(
+    "ShouldThrowDependencyValidationExceptionOnGenerateIfEngineOrSessionIsClosedAndLogIt",
+    async (closedCode) => {
+      // given
+      const tests = createEngineServiceTests();
+      const closedError = createErrorWithCode(closedCode);
+
+      const closedEngineException = new ClosedEngineException(
+        "Closed engine error occurred: the engine or session was already closed.",
+        closedError,
+      );
+
+      const expectedEngineDependencyValidationException = new EngineDependencyValidationException(
+        "Engine dependency validation error occurred, fix the errors and try again.",
+        closedEngineException,
+      );
+
+      tests.engineBrokerMock.generate.mockRejectedValue(closedError);
+
+      // when
+      const generateTask = tests.engineService.generate(createSessionHandle(), createRandomGenerationRequest(), createRandomNumber(), () => {}, () => {});
+
+      // then
+      const actualError = await generateTask.catch((error: unknown) => error);
+      expectSameExceptionAs(actualError, expectedEngineDependencyValidationException);
+      expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+      verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate, tests.loggingBrokerMock.logError]);
+    },
+  );
 });
