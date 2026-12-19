@@ -388,4 +388,17 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.cancelGeneration).toHaveBeenCalledWith(inputSession);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.cancelGeneration]);
   });
+
+  it("ShouldRetrieveBackend", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    tests.engineBrokerMock.selectBackend.mockResolvedValue("metal");
+
+    // when
+    const actualBackend = await tests.engineService.retrieveBackend();
+
+    // then
+    expect(actualBackend).toBe("metal");
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectBackend]);
+  });
 });
