@@ -126,4 +126,18 @@ describe("EngineService validations", () => {
     const actualError = await freeTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidSessionHandleException);
   });
+
+  it.each([0, -1, 1.5, Number.NaN])("ShouldThrowValidationExceptionOnCreateSessionIfContextSizeIsInvalidAndLogIt", async (invalidContextSize) => {
+    // given
+    const tests = createEngineServiceTests();
+    const invalidContextSizeException = new InvalidContextSizeException("Invalid context size. Please correct the errors and try again.");
+    invalidContextSizeException.upsertDataList("ContextSize", "Value must be a whole number from 1 to 2147483647");
+
+    // when
+    const createTask = tests.engineService.createSession(createEngineHandle(), invalidContextSize);
+
+    // then
+    const actualError = await createTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidContextSizeException);
+  });
 });
