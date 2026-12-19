@@ -206,4 +206,21 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.renderChat).toHaveBeenCalledWith(inputEngine, expectedNativeChat);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.renderChat]);
   });
+
+  it("ShouldRenderChatWithReasoningLevel", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputChatRender = { ...createRandomChatRender(), thinkMode: 42, assistantPrefix: false };
+    tests.engineBrokerMock.renderChat.mockResolvedValue(Int32Array.from([1]));
+
+    // when
+    await tests.engineService.renderChat(inputEngine, inputChatRender);
+
+    // then
+    expect(tests.engineBrokerMock.renderChat).toHaveBeenCalledWith(
+      inputEngine,
+      expect.objectContaining({ thinkMode: "42", assistantPrefix: false }),
+    );
+  });
 });
