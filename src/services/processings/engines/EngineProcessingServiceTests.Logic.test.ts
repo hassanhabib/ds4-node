@@ -324,4 +324,36 @@ describe("EngineProcessingService logic", () => {
     // then
     expect(tests.engineServiceMock.cancelGeneration).toHaveBeenCalledWith(created.handle);
   });
+
+  it("ShouldRunGenerationsOneAtATime", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const order: string[] = [];
+    let endFirst: (() => void) | undefined;
+    tests.engineServiceMock.generate
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            order.push("first started");
+            endFirst = () => resolve(createRandomOutcome());
+          }),
+      )
+      .mockImplementationOnce(async () => {
+        order.push("second started");
+        return createRandomOutcome();
+      });
+    const first = tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest());
+    const second = tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest());
+
+    // when
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    order.push("first ending");
+    endFirst?.();
+    await Promise.all([first, second]);
+
+    // then
+    expect(order).toEqual(["first started", "first ending", "second started"]);
+  });
 });
