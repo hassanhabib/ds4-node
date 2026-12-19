@@ -105,4 +105,32 @@ describe("AddonService.resolveAddonLocation exceptions", () => {
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedAddonDependencyException);
     verifyNoOtherCalls(tests, [tests.platformBrokerMock.selectPlatform, tests.loggingBrokerMock.logError]);
   });
+
+  it("ShouldThrowServiceExceptionOnResolveIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createAddonServiceTests();
+    const serviceError = new Error(createRandomString());
+
+    const failedAddonServiceException = new FailedAddonServiceException(
+      "Failed addon service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedAddonServiceException = new AddonServiceException(
+      "Addon service error occurred, contact support.",
+      failedAddonServiceException,
+    );
+
+    tests.platformBrokerMock.selectPlatform.mockRejectedValue(serviceError);
+
+    // when
+    const resolveTask = tests.addonService.resolveAddonLocation();
+
+    // then
+    const actualError = await resolveTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedAddonServiceException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedAddonServiceException);
+    verifyNoOtherCalls(tests, [tests.platformBrokerMock.selectPlatform, tests.loggingBrokerMock.logError]);
+  });
 });
