@@ -72,4 +72,27 @@ describe("EngineProcessingService exceptions", () => {
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.openEngine, tests.loggingBrokerMock.logError]);
   });
+
+  it("ShouldThrowDependencyExceptionOnGenerateIfEngineFailsAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const innerException = new Error(createRandomString());
+    tests.engineServiceMock.generate.mockRejectedValue(new EngineDependencyException(createRandomString(), innerException));
+
+    const expectedException = new EngineProcessingDependencyException(
+      "Engine processing dependency error occurred, contact support.",
+      innerException,
+    );
+
+    // when
+    const generateTask = tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest());
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.generate, tests.loggingBrokerMock.logError]);
+  });
 });
