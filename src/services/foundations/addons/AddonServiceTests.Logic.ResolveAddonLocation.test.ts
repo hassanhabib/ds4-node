@@ -64,4 +64,29 @@ describe("AddonService.resolveAddonLocation", () => {
     expect(tests.platformBrokerMock.selectFileExists).toHaveBeenNthCalledWith(2, rocmPath);
     expect(tests.platformBrokerMock.selectFileExists).toHaveBeenCalledTimes(2);
   });
+
+  it("ShouldResolveOverriddenBackendAddonLocation", async () => {
+    // given
+    const tests = createAddonServiceTests();
+    const packageDirectory = `/${createRandomString()}/ds4-node`;
+    const cpuPath = `${packageDirectory}/bins/linux-arm64-cpu/ds4-addon.node`;
+    const cudaPath = `${packageDirectory}/bins/linux-arm64-cuda/ds4-addon.node`;
+    setMachine(tests, "linux", "arm64", packageDirectory, [cpuPath, cudaPath], "cpu");
+
+    const expectedAddonLocation: AddonLocation = {
+      target: "linux-arm64-cpu",
+      platform: "linux",
+      architecture: "arm64",
+      backend: "cpu",
+      addonPath: cpuPath,
+    };
+
+    // when
+    const actualAddonLocation = await tests.addonService.resolveAddonLocation();
+
+    // then
+    expect(actualAddonLocation).toEqual(expectedAddonLocation);
+    expect(tests.platformBrokerMock.selectFileExists).toHaveBeenCalledTimes(1);
+    expect(tests.platformBrokerMock.selectFileExists).toHaveBeenCalledWith(cpuPath);
+  });
 });
