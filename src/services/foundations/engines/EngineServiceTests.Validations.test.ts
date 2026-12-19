@@ -154,4 +154,18 @@ describe("EngineService validations", () => {
     const actualError = await retrieveTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidTokenIdException);
   });
+
+  it("ShouldThrowValidationExceptionOnRenderChatIfChatRenderIsNullAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const nullChatRender = null as unknown as ChatRender;
+    const nullChatRenderException = new NullChatRenderException("Chat render is null.");
+
+    // when
+    const renderTask = tests.engineService.renderChat(createEngineHandle(), nullChatRender);
+
+    // then
+    const actualError = await renderTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, nullChatRenderException);
+  });
 });
