@@ -373,4 +373,20 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.tokenizeText).toHaveBeenCalledWith(opened.engine, inputText);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.tokenizeText]);
   });
+
+  it("ShouldRetrieveTokenText", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const inputTokenId = createRandomNumber();
+    tests.engineServiceMock.retrieveTokenBytes.mockResolvedValue(bytesOf("héllo"));
+
+    // when
+    const actualText = await tests.engineProcessingService.retrieveTokenText(inputTokenId);
+
+    // then
+    expect(actualText).toBe("héllo");
+    expect(tests.engineServiceMock.retrieveTokenBytes).toHaveBeenCalledWith(opened.engine, inputTokenId);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveTokenBytes]);
+  });
 });
