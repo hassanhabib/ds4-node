@@ -160,4 +160,34 @@ describe("EngineProcessingService logic", () => {
     });
     verifyNoOtherCalls(tests, [tests.engineServiceMock.renderChat]);
   });
+
+  it("ShouldGenerateAnswerPieces", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const inputGenerationRequest = createRandomGenerationRequest();
+    const expectedOutcome = createRandomOutcome();
+    setGeneration(tests, [{ id: 11, bytes: bytesOf("Hel") }, { id: 12, bytes: bytesOf("lo") }], expectedOutcome);
+
+    const expectedPieces: GenerationPiece[] = [
+      { tokenId: 11, text: "Hel", segment: "answer" },
+      { tokenId: 12, text: "lo", segment: "answer" },
+    ];
+
+    // when
+    const actualResult = await tests.engineProcessingService.generateAll(created.session, inputGenerationRequest);
+
+    // then
+    expect(actualResult).toEqual({ pieces: expectedPieces, thought: "", answer: "Hello", outcome: expectedOutcome });
+    expect(tests.engineServiceMock.generate).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.generate.mock.calls[0]?.[0]).toBe(created.handle);
+    expect(tests.engineServiceMock.generate.mock.calls[0]?.[1]).toEqual(inputGenerationRequest);
+    expect(tests.engineServiceMock.generate.mock.calls[0]?.[2]).toBe(created.session.contextSize);
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.generate,
+      tests.engineServiceMock.retrieveIsThinkingControlToken,
+      tests.engineServiceMock.retrieveTokenBytes,
+    ]);
+  });
 });
