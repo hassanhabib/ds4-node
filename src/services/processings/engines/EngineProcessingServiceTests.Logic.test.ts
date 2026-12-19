@@ -267,4 +267,35 @@ describe("EngineProcessingService logic", () => {
     // then
     expect(received).toEqual([expectedProgress]);
   });
+
+  it("ShouldCancelGenerationIfSignalIsAborted", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const abortController = new AbortController();
+    let endGeneration: (() => void) | undefined;
+    tests.engineServiceMock.cancelGeneration.mockImplementation(async () => endGeneration?.());
+    tests.engineServiceMock.generate.mockImplementation(
+      (_session, _request, _contextSize, onToken) =>
+        new Promise((resolve) => {
+          onToken(5);
+          endGeneration = () => resolve({ ...createRandomOutcome(), finishReason: "cancelled" });
+        }),
+    );
+    tests.engineServiceMock.retrieveIsThinkingControlToken.mockResolvedValue(false);
+    tests.engineServiceMock.retrieveTokenBytes.mockResolvedValue(bytesOf("a"));
+    const generation = tests.engineProcessingService.generate(created.session, createRandomGenerationRequest(), { signal: abortController.signal });
+
+    // when
+    const first = await generation.next();
+    abortController.abort();
+    const last = await generation.next();
+
+    // then
+    expect(first).toEqual({ done: false, value: { tokenId: 5, text: "a", segment: "answer" } });
+    expect(last.done).toBe(true);
+    expect((last.value as { finishReason: string }).finishReason).toBe("cancelled");
+    expect(tests.engineServiceMock.cancelGeneration).toHaveBeenCalledWith(created.handle);
+  });
 });
