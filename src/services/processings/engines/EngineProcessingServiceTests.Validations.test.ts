@@ -55,4 +55,21 @@ describe("EngineProcessingService validations", () => {
     const actualError = await openTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, nullEngineOpenProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnOpenIfModelIsAlreadyOpenAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+
+    const alreadyOpenModelProcessingException = new AlreadyOpenModelProcessingException(
+      "A model is already open in this process. Close it before opening another.",
+    );
+
+    // when
+    const openTask = tests.engineProcessingService.openEngineModel(createRandomEngineOpen());
+
+    // then
+    const actualError = await openTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, alreadyOpenModelProcessingException);
+  });
 });
