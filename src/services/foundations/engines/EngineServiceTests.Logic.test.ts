@@ -86,4 +86,19 @@ describe("EngineService logic", () => {
 
     expect(tests.engineBrokerMock.openEngine).toHaveBeenCalledTimes(1);
   });
+
+  it("ShouldCloseEngine", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    tests.engineBrokerMock.closeEngine.mockResolvedValue();
+
+    // when
+    await tests.engineService.closeEngine(inputEngine);
+
+    // then
+    expect(tests.engineBrokerMock.closeEngine).toHaveBeenCalledTimes(1);
+    expect(tests.engineBrokerMock.closeEngine).toHaveBeenCalledWith(inputEngine);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.closeEngine]);
+  });
 });
