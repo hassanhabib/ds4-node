@@ -190,4 +190,31 @@ describe("EngineProcessingService logic", () => {
       tests.engineServiceMock.retrieveTokenBytes,
     ]);
   });
+
+  it("ShouldGenerateThoughtThenAnswerWhenThinking", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests, "deepseek-v4");
+    const created = await createSession(tests);
+    const inputGenerationRequest = { ...createRandomGenerationRequest(), thinkMode: "high" as const };
+    const expectedOutcome = createRandomOutcome();
+
+    setGeneration(
+      tests,
+      [{ id: 1, bytes: bytesOf("hmm") }, { id: 2, control: true }, { id: 3, bytes: bytesOf("Yes") }],
+      expectedOutcome,
+    );
+
+    // when
+    const actualResult = await tests.engineProcessingService.generateAll(created.session, inputGenerationRequest);
+
+    // then
+    expect(actualResult.thought).toBe("hmm");
+    expect(actualResult.answer).toBe("Yes");
+    expect(actualResult.pieces).toEqual([
+      { tokenId: 1, text: "hmm", segment: "thought" },
+      { tokenId: 2, text: "", segment: "answer" },
+      { tokenId: 3, text: "Yes", segment: "answer" },
+    ]);
+  });
 });
