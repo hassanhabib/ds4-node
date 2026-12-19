@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+
+import { METAL_SHADER_SOURCES } from "../../../models/foundations/addons/MetalShaderSources.js";
+import type { ContextMemoryEstimate } from "../../../models/foundations/engines/ContextMemoryEstimate.js";
+import type { EngineDescription } from "../../../models/foundations/engines/EngineDescription.js";
+import type { GenerationOutcome } from "../../../models/foundations/engines/GenerationOutcome.js";
+import type { GenerationProgress } from "../../../models/foundations/engines/GenerationProgress.js";
+import {
+  createEngineHandle,
+  createEngineServiceTests,
+  createRandomChatRender,
+  createRandomEngineDescription,
+  createRandomEngineOpen,
+  createRandomGenerationRequest,
+  createRandomNativeOutcome,
+  createRandomNumber,
+  createRandomString,
+  createRandomTokenIds,
+  createSessionHandle,
+  verifyNoOtherCalls,
+} from "./EngineServiceTests.js";
+
+describe("EngineService logic", () => {
+  it("ShouldOpenEngine", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const randomEngineOpen = createRandomEngineOpen();
+    const inputEngineOpen = structuredClone(randomEngineOpen);
+    const temporaryDirectory = `/${createRandomString()}`;
+    const processId = createRandomNumber();
+    const expectedEngine = createEngineHandle();
+
+    const expectedNativeOptions = {
+      modelPath: inputEngineOpen.modelPath,
+      backend: "auto",
+      contextSize: inputEngineOpen.contextSize,
+      threads: inputEngineOpen.threads,
+      powerPercent: inputEngineOpen.powerPercent,
+      ssdStreaming: true,
+    };
+
+    tests.environmentBrokerMock.selectTemporaryDirectory.mockResolvedValue(temporaryDirectory);
+    tests.environmentBrokerMock.selectProcessId.mockResolvedValue(processId);
+    tests.environmentBrokerMock.updateVariable.mockResolvedValue();
+    tests.engineBrokerMock.openEngine.mockResolvedValue(expectedEngine);
+
+    // when
+    const actualEngine = await tests.engineService.openEngine(inputEngineOpen);
+
+    // then
+    expect(actualEngine).toBe(expectedEngine);
+    expect(tests.environmentBrokerMock.updateVariable).toHaveBeenCalledTimes(1);
+    expect(tests.environmentBrokerMock.updateVariable).toHaveBeenCalledWith("DS4_LOCK_FILE", `${temporaryDirectory}/ds4-node-${processId}.lock`);
+    expect(tests.engineBrokerMock.openEngine).toHaveBeenCalledTimes(1);
+    expect(tests.engineBrokerMock.openEngine).toHaveBeenCalledWith(expect.objectContaining(expectedNativeOptions));
+    verifyNoOtherCalls(tests, [
+      tests.environmentBrokerMock.selectTemporaryDirectory,
+      tests.environmentBrokerMock.selectProcessId,
+      tests.environmentBrokerMock.updateVariable,
+      tests.engineBrokerMock.openEngine,
+    ]);
+  });
+});
