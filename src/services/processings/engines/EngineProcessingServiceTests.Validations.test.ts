@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+
+import type { EngineOpen } from "../../../models/foundations/engines/EngineOpen.js";
+import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
+import type { ChatPrompt } from "../../../models/processings/engines/ChatPrompt.js";
+import type { EngineSession } from "../../../models/processings/engines/EngineSession.js";
+import { AlreadyOpenModelProcessingException } from "../../../models/processings/engines/exceptions/AlreadyOpenModelProcessingException.js";
+import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
+import { InvalidChatPromptProcessingException } from "../../../models/processings/engines/exceptions/InvalidChatPromptProcessingException.js";
+import { InvalidContextSizeProcessingException } from "../../../models/processings/engines/exceptions/InvalidContextSizeProcessingException.js";
+import { InvalidGenerationOptionsProcessingException } from "../../../models/processings/engines/exceptions/InvalidGenerationOptionsProcessingException.js";
+import { InvalidGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/InvalidGenerationRequestProcessingException.js";
+import { NotOpenModelProcessingException } from "../../../models/processings/engines/exceptions/NotOpenModelProcessingException.js";
+import { NullChatPromptProcessingException } from "../../../models/processings/engines/exceptions/NullChatPromptProcessingException.js";
+import { NullEngineOpenProcessingException } from "../../../models/processings/engines/exceptions/NullEngineOpenProcessingException.js";
+import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
+import { UnknownSessionProcessingException } from "../../../models/processings/engines/exceptions/UnknownSessionProcessingException.js";
+import type { GenerationOptions } from "../../../models/processings/engines/GenerationOptions.js";
+import {
+  createEngineProcessingServiceTests,
+  createRandomEngineOpen,
+  createRandomGenerationRequest,
+  createRandomNumber,
+  createRandomString,
+  createSession,
+  expectSameExceptionAs,
+  openModel,
+  verifyNoOtherCalls,
+  type EngineProcessingServiceTests,
+} from "./EngineProcessingServiceTests.js";
+
+function expectValidationException(tests: EngineProcessingServiceTests, actualError: unknown, innerError: Error): void {
+  const expectedException = new EngineProcessingValidationException(
+    "Engine processing validation error occurred, fix the errors and try again.",
+    innerError,
+  );
+
+  expectSameExceptionAs(actualError, expectedException);
+  expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+  expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedException);
+  verifyNoOtherCalls(tests, [tests.loggingBrokerMock.logError]);
+}
+
+describe("EngineProcessingService validations", () => {
+  it("ShouldThrowValidationExceptionOnOpenIfEngineOpenIsNullAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const nullEngineOpen = null as unknown as EngineOpen;
+    const nullEngineOpenProcessingException = new NullEngineOpenProcessingException("Engine open is null.");
+
+    // when
+    const openTask = tests.engineProcessingService.openEngineModel(nullEngineOpen);
+
+    // then
+    const actualError = await openTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, nullEngineOpenProcessingException);
+  });
+});
