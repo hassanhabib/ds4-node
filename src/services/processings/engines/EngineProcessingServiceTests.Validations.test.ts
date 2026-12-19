@@ -122,4 +122,20 @@ describe("EngineProcessingService validations", () => {
     const actualError = await freeTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, unknownSessionProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnRenderIfChatPromptIsNullAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const nullChatPrompt = null as unknown as ChatPrompt;
+    const nullChatPromptProcessingException = new NullChatPromptProcessingException("Chat prompt is null.");
+
+    // when
+    const renderTask = tests.engineProcessingService.renderChatPrompt(created.session, nullChatPrompt);
+
+    // then
+    const actualError = await renderTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, nullChatPromptProcessingException);
+  });
 });
