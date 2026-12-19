@@ -304,4 +304,20 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.freeSession).toHaveBeenCalledWith(inputSession);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.freeSession]);
   });
+
+  it("ShouldRetrieveSessionPosition", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputSession = createSessionHandle();
+    const expectedPosition = createRandomNumber();
+    tests.engineBrokerMock.selectSessionPosition.mockResolvedValue(expectedPosition);
+
+    // when
+    const actualPosition = await tests.engineService.retrieveSessionPosition(inputSession);
+
+    // then
+    expect(actualPosition).toBe(expectedPosition);
+    expect(tests.engineBrokerMock.selectSessionPosition).toHaveBeenCalledWith(inputSession);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectSessionPosition]);
+  });
 });
