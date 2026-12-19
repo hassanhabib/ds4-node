@@ -217,4 +217,19 @@ describe("EngineProcessingService logic", () => {
       { tokenId: 3, text: "Yes", segment: "answer" },
     ]);
   });
+
+  it("ShouldGenerateAnswerOnlyWhenMistralThinks", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests, "mistral-5");
+    const created = await createSession(tests);
+    const inputGenerationRequest = { ...createRandomGenerationRequest(), thinkMode: "high" as const };
+    setGeneration(tests, [{ id: 1, bytes: bytesOf("Oui") }], createRandomOutcome());
+
+    // when
+    const actualResult = await tests.engineProcessingService.generateAll(created.session, inputGenerationRequest);
+
+    // then
+    expect(actualResult.pieces).toEqual([{ tokenId: 1, text: "Oui", segment: "answer" }]);
+  });
 });
