@@ -220,4 +220,22 @@ describe("EngineProcessingService validations", () => {
     const actualError = await generateTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidGenerationOptionsProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnGenerateIfSessionIsUnknownAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const unknownSession: EngineSession = { id: createRandomString(), contextSize: createRandomNumber() };
+
+    const unknownSessionProcessingException = new UnknownSessionProcessingException(
+      "The session is not one of this model's, or it was freed. Create a session and try again.",
+    );
+
+    // when
+    const generateTask = tests.engineProcessingService.generateAll(unknownSession, createRandomGenerationRequest());
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, unknownSessionProcessingException);
+  });
 });
