@@ -177,4 +177,25 @@ describe("EngineProcessingService validations", () => {
     const actualError = await generateTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, nullGenerationRequestProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnGenerateIfPromptFillsTheSessionAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests, 8);
+    const fullGenerationRequest = createRandomGenerationRequest(8);
+
+    const invalidGenerationRequestProcessingException = new InvalidGenerationRequestProcessingException(
+      "Invalid generation request. Please correct the errors and try again.",
+    );
+
+    invalidGenerationRequestProcessingException.upsertDataList("PromptTokenIds", "The prompt must hold from 1 to 7 tokens for this session");
+
+    // when
+    const generateTask = tests.engineProcessingService.generateAll(created.session, fullGenerationRequest);
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidGenerationRequestProcessingException);
+  });
 });
