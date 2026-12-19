@@ -168,4 +168,31 @@ describe("EngineService validations", () => {
     const actualError = await renderTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, nullChatRenderException);
   });
+
+  it("ShouldThrowValidationExceptionOnRenderChatIfChatRenderIsInvalidAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+
+    const invalidChatRender = {
+      messages: [{ role: "narrator", content: 42 }],
+      contextSize: 0,
+      system: " ",
+      thinkMode: "deep",
+      assistantPrefix: "yes",
+    } as unknown as ChatRender;
+
+    const invalidChatRenderException = new InvalidChatRenderException("Invalid chat render. Please correct the errors and try again.");
+    invalidChatRenderException.upsertDataList("Messages", "At least one message is required, each with a role of system, user, assistant or tool and text content");
+    invalidChatRenderException.upsertDataList("ContextSize", "Value must be a whole number from 1 to 2147483647");
+    invalidChatRenderException.upsertDataList("System", "Text is required when given");
+    invalidChatRenderException.upsertDataList("ThinkMode", "Value must be none, low, medium, high, max or a whole number from 0 to 100");
+    invalidChatRenderException.upsertDataList("AssistantPrefix", "Value must be true or false");
+
+    // when
+    const renderTask = tests.engineService.renderChat(createEngineHandle(), invalidChatRender);
+
+    // then
+    const actualError = await renderTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidChatRenderException);
+  });
 });
