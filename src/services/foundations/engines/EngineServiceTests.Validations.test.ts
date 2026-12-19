@@ -209,4 +209,37 @@ describe("EngineService validations", () => {
     const actualError = await generateTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, nullGenerationRequestException);
   });
+
+  it("ShouldThrowValidationExceptionOnGenerateIfGenerationRequestIsInvalidAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+
+    const invalidGenerationRequest = {
+      promptTokenIds: [],
+      maxNewTokens: 0,
+      thinkMode: 101,
+      sampling: { temperature: -1, topP: 0, topK: -1, minP: 2, presencePenalty: -1, seed: 0 },
+    } as unknown as GenerationRequest;
+
+    const invalidGenerationRequestException = new InvalidGenerationRequestException(
+      "Invalid generation request. Please correct the errors and try again.",
+    );
+
+    invalidGenerationRequestException.upsertDataList("PromptTokenIds", "At least one token id is required, each a whole number of 0 or more");
+    invalidGenerationRequestException.upsertDataList("MaxNewTokens", "Value must be a whole number from 1 to 2147483647");
+    invalidGenerationRequestException.upsertDataList("ThinkMode", "Value must be none, low, medium, high, max or a whole number from 0 to 100");
+    invalidGenerationRequestException.upsertDataList("Temperature", "Value is out of range");
+    invalidGenerationRequestException.upsertDataList("TopP", "Value is out of range");
+    invalidGenerationRequestException.upsertDataList("TopK", "Value must be a whole number from 0 to 2147483647");
+    invalidGenerationRequestException.upsertDataList("MinP", "Value is out of range");
+    invalidGenerationRequestException.upsertDataList("PresencePenalty", "Value is out of range");
+    invalidGenerationRequestException.upsertDataList("Seed", "Value must be a whole number from 1 to 9007199254740991");
+
+    // when
+    const generateTask = tests.engineService.generate(createSessionHandle(), invalidGenerationRequest, createRandomNumber(), () => {}, () => {});
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidGenerationRequestException);
+  });
 });
