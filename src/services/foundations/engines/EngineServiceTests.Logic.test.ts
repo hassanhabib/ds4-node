@@ -240,4 +240,21 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.selectTokenBytes).toHaveBeenCalledWith(inputEngine, inputTokenId);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectTokenBytes]);
   });
+
+  it("ShouldRetrieveIsStopToken", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputTokenId = createRandomNumber(0, 150_000);
+    const inputContextSize = createRandomNumber(1024, 262_144);
+    tests.engineBrokerMock.selectIsStopToken.mockResolvedValue(true);
+
+    // when
+    const actualIsStop = await tests.engineService.retrieveIsStopToken(inputEngine, inputTokenId, "max", inputContextSize);
+
+    // then
+    expect(actualIsStop).toBe(true);
+    expect(tests.engineBrokerMock.selectIsStopToken).toHaveBeenCalledWith(inputEngine, inputTokenId, { thinkMode: "max", contextSize: inputContextSize });
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectIsStopToken]);
+  });
 });
