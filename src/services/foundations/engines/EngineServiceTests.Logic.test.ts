@@ -179,4 +179,31 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.tokenizeText).toHaveBeenCalledWith(inputEngine, inputText);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.tokenizeText]);
   });
+
+  it("ShouldRenderChat", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const randomChatRender = createRandomChatRender();
+    const inputChatRender = structuredClone(randomChatRender);
+    const expectedTokenIds = createRandomTokenIds();
+
+    const expectedNativeChat = {
+      thinkMode: "high",
+      contextSize: inputChatRender.contextSize,
+      system: inputChatRender.system,
+      messages: inputChatRender.messages.map((message) => ({ role: message.role, content: message.content })),
+      assistantPrefix: true,
+    };
+
+    tests.engineBrokerMock.renderChat.mockResolvedValue(Int32Array.from(expectedTokenIds));
+
+    // when
+    const actualTokenIds = await tests.engineService.renderChat(inputEngine, inputChatRender);
+
+    // then
+    expect(actualTokenIds).toEqual(expectedTokenIds);
+    expect(tests.engineBrokerMock.renderChat).toHaveBeenCalledWith(inputEngine, expectedNativeChat);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.renderChat]);
+  });
 });
