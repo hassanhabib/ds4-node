@@ -374,4 +374,18 @@ describe("EngineService logic", () => {
     expect(actualOptions).toEqual(expectedNativeOptions);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate]);
   });
+
+  it("ShouldCancelGeneration", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputSession = createSessionHandle();
+    tests.engineBrokerMock.cancelGeneration.mockResolvedValue();
+
+    // when
+    await tests.engineService.cancelGeneration(inputSession);
+
+    // then
+    expect(tests.engineBrokerMock.cancelGeneration).toHaveBeenCalledWith(inputSession);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.cancelGeneration]);
+  });
 });
