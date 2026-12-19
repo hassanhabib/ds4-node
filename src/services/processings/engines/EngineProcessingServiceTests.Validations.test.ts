@@ -85,4 +85,23 @@ describe("EngineProcessingService validations", () => {
     const actualError = await createTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, notOpenModelProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnCreateSessionIfContextSizeExceedsTheModelsAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+
+    const invalidContextSizeProcessingException = new InvalidContextSizeProcessingException(
+      "Invalid context size. Please correct the errors and try again.",
+    );
+
+    invalidContextSizeProcessingException.upsertDataList("ContextSize", `Value must be a whole number from 1 to ${opened.contextSize}`);
+
+    // when
+    const createTask = tests.engineProcessingService.createEngineSession(opened.contextSize + 1);
+
+    // then
+    const actualError = await createTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidContextSizeProcessingException);
+  });
 });
