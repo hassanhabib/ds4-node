@@ -290,4 +290,18 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.createSession).toHaveBeenCalledWith(inputEngine, inputContextSize);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.createSession]);
   });
+
+  it("ShouldFreeSession", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputSession = createSessionHandle();
+    tests.engineBrokerMock.freeSession.mockResolvedValue();
+
+    // when
+    await tests.engineService.freeSession(inputSession);
+
+    // then
+    expect(tests.engineBrokerMock.freeSession).toHaveBeenCalledWith(inputSession);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.freeSession]);
+  });
 });
