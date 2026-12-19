@@ -46,4 +46,18 @@ describe("EngineProcessingService logic", () => {
       tests.loggingBrokerMock.logInformation,
     ]);
   });
+
+  it("ShouldRetrieveModelReady", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const expectedModelReady: ModelReady = { description: opened.description, contextSize: opened.contextSize };
+
+    // when
+    const actualModelReady = await tests.engineProcessingService.retrieveModelReady();
+
+    // then
+    expect(actualModelReady).toEqual(expectedModelReady);
+    verifyNoOtherCalls(tests, []);
+  });
 });
