@@ -273,4 +273,21 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.selectIsThinkingControlToken).toHaveBeenCalledWith(inputEngine, inputTokenId);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectIsThinkingControlToken]);
   });
+
+  it("ShouldCreateSession", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputContextSize = createRandomNumber(1024, 262_144);
+    const expectedSession = createSessionHandle();
+    tests.engineBrokerMock.createSession.mockResolvedValue(expectedSession);
+
+    // when
+    const actualSession = await tests.engineService.createSession(inputEngine, inputContextSize);
+
+    // then
+    expect(actualSession).toBe(expectedSession);
+    expect(tests.engineBrokerMock.createSession).toHaveBeenCalledWith(inputEngine, inputContextSize);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.createSession]);
+  });
 });
