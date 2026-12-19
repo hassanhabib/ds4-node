@@ -138,4 +138,27 @@ describe("EngineProcessingService validations", () => {
     const actualError = await renderTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, nullChatPromptProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnRenderIfChatPromptIsInvalidAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const invalidChatPrompt = { messages: [], system: " ", thinkMode: "lots" } as unknown as ChatPrompt;
+
+    const invalidChatPromptProcessingException = new InvalidChatPromptProcessingException(
+      "Invalid chat prompt. Please correct the errors and try again.",
+    );
+
+    invalidChatPromptProcessingException.upsertDataList("Messages", "At least one message is required, each with a role of system, user, assistant or tool and text content");
+    invalidChatPromptProcessingException.upsertDataList("System", "Text is required when given");
+    invalidChatPromptProcessingException.upsertDataList("ThinkMode", "Value must be none, low, medium, high, max or a whole number from 0 to 100");
+
+    // when
+    const renderTask = tests.engineProcessingService.renderChatPrompt(created.session, invalidChatPrompt);
+
+    // then
+    const actualError = await renderTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidChatPromptProcessingException);
+  });
 });
