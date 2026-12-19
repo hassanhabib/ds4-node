@@ -72,4 +72,17 @@ describe("EngineProcessingService validations", () => {
     const actualError = await openTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, alreadyOpenModelProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnCreateSessionIfNoModelIsOpenAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const notOpenModelProcessingException = new NotOpenModelProcessingException("No model is open. Open one and try again.");
+
+    // when
+    const createTask = tests.engineProcessingService.createEngineSession();
+
+    // then
+    const actualError = await createTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, notOpenModelProcessingException);
+  });
 });
