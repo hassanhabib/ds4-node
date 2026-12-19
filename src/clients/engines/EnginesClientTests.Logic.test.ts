@@ -34,4 +34,26 @@ describe("EnginesClient", () => {
     expect(tests.enginesClient.isSupported).toBe(true);
     expect(tests.processingMock.openEngineModel).toHaveBeenCalledWith(engineOpen);
   });
+
+  it("ShouldGenerate", async () => {
+    // given
+    const tests = createEnginesClientTests();
+    const pieces: GenerationPiece[] = [{ tokenId: 1, text: "Hi", segment: "answer" }];
+    const outcome = { finishReason: "stop" as const, promptTokens: 1, generatedTokens: 1, stopToken: 2, promptMilliseconds: 1, generationMilliseconds: 1, contextPosition: 2 };
+    tests.processingMock.generate.mockImplementation(async function* () {
+      yield* pieces;
+      return outcome;
+    });
+    const request = { promptTokenIds: [1], maxNewTokens: 5 };
+
+    // when
+    const generation = tests.enginesClient.generate(session, request);
+    const first = await generation.next();
+    const last = await generation.next();
+
+    // then
+    expect(first).toEqual({ done: false, value: pieces[0] });
+    expect(last).toEqual({ done: true, value: outcome });
+    expect(tests.processingMock.generate).toHaveBeenCalledWith(session, request, undefined);
+  });
 });
