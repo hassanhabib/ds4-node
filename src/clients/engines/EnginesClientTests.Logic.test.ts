@@ -77,4 +77,22 @@ describe("EnginesClient", () => {
     // then
     expectSameExceptionAs(actualError, expectedException);
   });
+
+  it.each([
+    (inner: Error) => new EngineProcessingDependencyException(createRandomString(), inner),
+    (inner: Error) => new EngineProcessingServiceException(createRandomString(), inner),
+  ])("ShouldThrowClientDependencyExceptionIfDependencyErrorOccurs", async (createException) => {
+    // given
+    const tests = createEnginesClientTests();
+    const innerError = new Error(createRandomString());
+    tests.processingMock.generateAll.mockRejectedValue(createException(innerError));
+
+    const expectedException = new EngineClientDependencyException("Engine client dependency error occurred, contact support.", innerError);
+
+    // when
+    const actualError = await tests.enginesClient.generateAll(session, { promptTokenIds: [1], maxNewTokens: 1 }).catch((error: unknown) => error);
+
+    // then
+    expectSameExceptionAs(actualError, expectedException);
+  });
 });
