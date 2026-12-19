@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+
+import type { GenerationPiece } from "../../../models/processings/engines/GenerationPiece.js";
+import type { ModelReady } from "../../../models/processings/engines/ModelReady.js";
+import {
+  bytesOf,
+  createEngineHandle,
+  createEngineProcessingServiceTests,
+  createRandomEngineDescription,
+  createRandomEngineOpen,
+  createRandomGenerationRequest,
+  createRandomNumber,
+  createRandomOutcome,
+  createRandomString,
+  createSession,
+  createSessionHandle,
+  openModel,
+  setGeneration,
+  verifyNoOtherCalls,
+} from "./EngineProcessingServiceTests.js";
+
+describe("EngineProcessingService logic", () => {
+  it("ShouldOpenEngineModel", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const randomEngineOpen = createRandomEngineOpen();
+    const inputEngineOpen = structuredClone(randomEngineOpen);
+    const engine = createEngineHandle();
+    const description = createRandomEngineDescription();
+    const expectedModelReady: ModelReady = { description, contextSize: inputEngineOpen.contextSize };
+
+    tests.engineServiceMock.openEngine.mockResolvedValue(engine);
+    tests.engineServiceMock.retrieveEngineDescription.mockResolvedValue(description);
+
+    // when
+    const actualModelReady = await tests.engineProcessingService.openEngineModel(inputEngineOpen);
+
+    // then
+    expect(actualModelReady).toEqual(expectedModelReady);
+    expect(tests.engineServiceMock.openEngine).toHaveBeenCalledWith(inputEngineOpen);
+    expect(tests.engineServiceMock.retrieveEngineDescription).toHaveBeenCalledWith(engine);
+    expect(tests.loggingBrokerMock.logInformation).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.openEngine,
+      tests.engineServiceMock.retrieveEngineDescription,
+      tests.loggingBrokerMock.logInformation,
+    ]);
+  });
+});
