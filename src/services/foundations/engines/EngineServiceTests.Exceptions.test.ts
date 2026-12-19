@@ -150,4 +150,35 @@ describe("EngineService exceptions", () => {
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.tokenizeText, tests.loggingBrokerMock.logError]);
   });
+
+  it.each(["DS4_SYNC_FAILED", "DS4_EVAL_FAILED", "DS4_SAMPLE_FAILED"])(
+    "ShouldThrowDependencyExceptionOnGenerateIfEngineFailsAndLogIt",
+    async (generationCode) => {
+      // given
+      const tests = createEngineServiceTests();
+      const generationError = createErrorWithCode(generationCode);
+
+      const failedEngineGenerationException = new FailedEngineGenerationException(
+        "Failed engine generation error occurred, contact support.",
+        generationError,
+      );
+
+      const expectedEngineDependencyException = new EngineDependencyException(
+        "Engine dependency error occurred, contact support.",
+        failedEngineGenerationException,
+      );
+
+      tests.engineBrokerMock.generate.mockRejectedValue(generationError);
+
+      // when
+      const generateTask = tests.engineService.generate(createSessionHandle(), createRandomGenerationRequest(), createRandomNumber(), () => {}, () => {});
+
+      // then
+      const actualError = await generateTask.catch((error: unknown) => error);
+      expectSameExceptionAs(actualError, expectedEngineDependencyException);
+      expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+      expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineDependencyException);
+      verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate, tests.loggingBrokerMock.logError]);
+    },
+  );
 });
