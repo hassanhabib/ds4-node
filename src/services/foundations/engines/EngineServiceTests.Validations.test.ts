@@ -53,4 +53,49 @@ describe("EngineService validations", () => {
     const actualError = await openTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, nullEngineOpenException);
   });
+
+  it.each(["", " ", "   "])("ShouldThrowValidationExceptionOnOpenIfEngineOpenIsInvalidAndLogIt", async (invalidText) => {
+    // given
+    const tests = createEngineServiceTests();
+
+    const invalidEngineOpen = {
+      modelPath: invalidText,
+      contextSize: 0,
+      backend: "vulkan",
+      threads: 0,
+      mtpPath: invalidText,
+      visionPath: invalidText,
+      expertProfilePath: invalidText,
+      prefillChunk: -1,
+      mtpDraftTokens: 17,
+      mtpMargin: -1,
+      powerPercent: 101,
+      sessionCountHint: 0,
+      ssdStreamingCacheBytes: 0,
+      ssdStreamingCacheExperts: 0,
+    } as unknown as EngineOpen;
+
+    const invalidEngineOpenException = new InvalidEngineOpenException("Invalid engine open. Please correct the errors and try again.");
+    invalidEngineOpenException.upsertDataList("ModelPath", "Text is required");
+    invalidEngineOpenException.upsertDataList("ContextSize", "Value must be a whole number from 1 to 2147483647");
+    invalidEngineOpenException.upsertDataList("Backend", "Value must be auto, metal, cuda, rocm or cpu");
+    invalidEngineOpenException.upsertDataList("Threads", "Value must be a whole number from 1 to 4096");
+    invalidEngineOpenException.upsertDataList("MtpPath", "Text is required when given");
+    invalidEngineOpenException.upsertDataList("VisionPath", "Text is required when given");
+    invalidEngineOpenException.upsertDataList("ExpertProfilePath", "Text is required when given");
+    invalidEngineOpenException.upsertDataList("PrefillChunk", "Value must be a whole number from 1 to 2147483647");
+    invalidEngineOpenException.upsertDataList("MtpDraftTokens", "Value must be a whole number from 1 to 16");
+    invalidEngineOpenException.upsertDataList("MtpMargin", "Value is out of range");
+    invalidEngineOpenException.upsertDataList("PowerPercent", "Value must be a whole number from 1 to 100");
+    invalidEngineOpenException.upsertDataList("SessionCountHint", "Value must be a whole number from 1 to 2147483647");
+    invalidEngineOpenException.upsertDataList("SsdStreamingCacheBytes", "Value is out of range");
+    invalidEngineOpenException.upsertDataList("SsdStreamingCacheExperts", "Value must be a whole number from 1 to 2147483647");
+
+    // when
+    const openTask = tests.engineService.openEngine(invalidEngineOpen);
+
+    // then
+    const actualError = await openTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidEngineOpenException);
+  });
 });
