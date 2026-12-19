@@ -109,4 +109,23 @@ describe("EnginesClient", () => {
     // then
     expectSameExceptionAs(actualError, expectedException);
   });
+
+  it("ShouldThrowClientUnavailableExceptionIfEngineIsUnsupportedHere", async () => {
+    // given
+    const reason = new UnsupportedPlatformAddonException(createRandomString());
+    const enginesClient = new EnginesClient(undefined, reason);
+
+    const expectedException = new EngineClientUnavailableException(
+      "ds4 is not available on this machine; check isSupported before using the engine.",
+      reason,
+    );
+
+    // when
+    const actualError = await enginesClient.openModel(engineOpen).catch((error: unknown) => error);
+
+    // then
+    expect(enginesClient.isSupported).toBe(false);
+    expect(enginesClient.unavailableReason).toBe(reason);
+    expectSameExceptionAs(actualError, expectedException);
+  });
 });
