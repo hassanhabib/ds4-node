@@ -257,4 +257,20 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.selectIsStopToken).toHaveBeenCalledWith(inputEngine, inputTokenId, { thinkMode: "max", contextSize: inputContextSize });
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectIsStopToken]);
   });
+
+  it("ShouldRetrieveIsThinkingControlToken", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputTokenId = createRandomNumber(0, 150_000);
+    tests.engineBrokerMock.selectIsThinkingControlToken.mockResolvedValue(true);
+
+    // when
+    const actualIsControl = await tests.engineService.retrieveIsThinkingControlToken(inputEngine, inputTokenId);
+
+    // then
+    expect(actualIsControl).toBe(true);
+    expect(tests.engineBrokerMock.selectIsThinkingControlToken).toHaveBeenCalledWith(inputEngine, inputTokenId);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectIsThinkingControlToken]);
+  });
 });
