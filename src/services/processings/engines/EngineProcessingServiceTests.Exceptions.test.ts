@@ -123,4 +123,33 @@ describe("EngineProcessingService exceptions", () => {
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedException);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.openEngine, tests.loggingBrokerMock.logError]);
   });
+
+  it("ShouldThrowServiceExceptionOnGenerateIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const serviceError = new Error(createRandomString());
+
+    const failedEngineProcessingServiceException = new FailedEngineProcessingServiceException(
+      "Failed engine processing service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedException = new EngineProcessingServiceException(
+      "Engine processing service error occurred, contact support.",
+      failedEngineProcessingServiceException,
+    );
+
+    tests.engineServiceMock.generate.mockRejectedValue(serviceError);
+
+    // when
+    const generateTask = tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest());
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.generate, tests.loggingBrokerMock.logError]);
+  });
 });
