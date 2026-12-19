@@ -256,4 +256,21 @@ describe("EngineService validations", () => {
     const actualError = await generateTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidContextSizeException);
   });
+
+  it("ShouldRenderChatWithoutSystemOrThinkMode", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const { system: _system, thinkMode: _thinkMode, ...inputChatRender } = createRandomChatRender();
+    tests.engineBrokerMock.renderChat.mockResolvedValue(Int32Array.from([7]));
+
+    // when
+    const actualTokenIds = await tests.engineService.renderChat(createEngineHandle(), inputChatRender);
+
+    // then
+    expect(actualTokenIds).toEqual([7]);
+    expect(tests.engineBrokerMock.renderChat).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ thinkMode: "none", system: undefined, assistantPrefix: true }),
+    );
+  });
 });
