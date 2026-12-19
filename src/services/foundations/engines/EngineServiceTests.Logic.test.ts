@@ -60,4 +60,30 @@ describe("EngineService logic", () => {
       tests.engineBrokerMock.openEngine,
     ]);
   });
+
+  it("ShouldOpenEngineWithMetalShaderSources", async () => {
+    // given
+    const shadersPath = `/${createRandomString()}/metal`;
+    const tests = createEngineServiceTests(shadersPath);
+    const inputEngineOpen = createRandomEngineOpen();
+    const expectedEngine = createEngineHandle();
+
+    tests.environmentBrokerMock.selectTemporaryDirectory.mockResolvedValue("/tmp");
+    tests.environmentBrokerMock.selectProcessId.mockResolvedValue(createRandomNumber());
+    tests.environmentBrokerMock.updateVariable.mockResolvedValue();
+    tests.engineBrokerMock.openEngine.mockResolvedValue(expectedEngine);
+
+    // when
+    const actualEngine = await tests.engineService.openEngine(inputEngineOpen);
+
+    // then
+    expect(actualEngine).toBe(expectedEngine);
+    expect(tests.environmentBrokerMock.updateVariable).toHaveBeenCalledTimes(1 + METAL_SHADER_SOURCES.length);
+
+    for (const [variable, fileName] of METAL_SHADER_SOURCES) {
+      expect(tests.environmentBrokerMock.updateVariable).toHaveBeenCalledWith(variable, `${shadersPath}/${fileName}`);
+    }
+
+    expect(tests.engineBrokerMock.openEngine).toHaveBeenCalledTimes(1);
+  });
 });
