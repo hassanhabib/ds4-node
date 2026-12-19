@@ -198,4 +198,26 @@ describe("EngineProcessingService validations", () => {
     const actualError = await generateTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidGenerationRequestProcessingException);
   });
+
+  it("ShouldThrowValidationExceptionOnGenerateIfOptionsAreInvalidAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const invalidOptions = { signal: "soon", onProgress: 42 } as unknown as GenerationOptions;
+
+    const invalidGenerationOptionsProcessingException = new InvalidGenerationOptionsProcessingException(
+      "Invalid generation options. Please correct the errors and try again.",
+    );
+
+    invalidGenerationOptionsProcessingException.upsertDataList("Signal", "Value must be an AbortSignal");
+    invalidGenerationOptionsProcessingException.upsertDataList("OnProgress", "Value must be a function");
+
+    // when
+    const generateTask = tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest(), invalidOptions);
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidGenerationOptionsProcessingException);
+  });
 });
