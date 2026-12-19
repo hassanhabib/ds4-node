@@ -423,4 +423,17 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.retrieveContextMemoryEstimate).toHaveBeenCalledWith(opened.engine, inputContextSize);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveContextMemoryEstimate]);
   });
+
+  it("ShouldRetrieveBackend", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    tests.engineServiceMock.retrieveBackend.mockResolvedValue("cuda");
+
+    // when
+    const actualBackend = await tests.engineProcessingService.retrieveBackend();
+
+    // then
+    expect(actualBackend).toBe("cuda");
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveBackend]);
+  });
 });
