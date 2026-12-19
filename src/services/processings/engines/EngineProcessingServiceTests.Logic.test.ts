@@ -91,4 +91,21 @@ describe("EngineProcessingService logic", () => {
     // then
     verifyNoOtherCalls(tests, []);
   });
+
+  it("ShouldCreateEngineSession", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const inputContextSize = createRandomNumber(1, opened.contextSize);
+    const handle = createSessionHandle();
+    tests.engineServiceMock.createSession.mockResolvedValue(handle);
+
+    // when
+    const actualSession = await tests.engineProcessingService.createEngineSession(inputContextSize);
+
+    // then
+    expect(actualSession).toEqual({ id: "session-1", contextSize: inputContextSize });
+    expect(tests.engineServiceMock.createSession).toHaveBeenCalledWith(opened.engine, inputContextSize);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.createSession]);
+  });
 });
