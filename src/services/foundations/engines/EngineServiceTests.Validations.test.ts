@@ -140,4 +140,18 @@ describe("EngineService validations", () => {
     const actualError = await createTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidContextSizeException);
   });
+
+  it.each([-1, 1.5, Number.NaN])("ShouldThrowValidationExceptionOnRetrieveTokenBytesIfTokenIdIsInvalidAndLogIt", async (invalidTokenId) => {
+    // given
+    const tests = createEngineServiceTests();
+    const invalidTokenIdException = new InvalidTokenIdException("Invalid token id. Please correct the errors and try again.");
+    invalidTokenIdException.upsertDataList("TokenId", "Value must be a whole number from 0 to 2147483647");
+
+    // when
+    const retrieveTask = tests.engineService.retrieveTokenBytes(createEngineHandle(), invalidTokenId);
+
+    // then
+    const actualError = await retrieveTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidTokenIdException);
+  });
 });
