@@ -77,4 +77,32 @@ describe("AddonService.resolveAddonLocation exceptions", () => {
     expect(tests.loggingBrokerMock.logCritical).toHaveBeenCalledTimes(1);
     expectSameExceptionAs(tests.loggingBrokerMock.logCritical.mock.calls[0]?.[0], expectedAddonDependencyException);
   });
+
+  it.each(["EACCES", "EPERM", "EIO"])("ShouldThrowDependencyExceptionOnResolveIfPlatformErrorOccursAndLogIt", async (errorCode) => {
+    // given
+    const tests = createAddonServiceTests();
+    const platformError = createErrorWithCode(errorCode);
+
+    const failedAddonDependencyException = new FailedAddonDependencyException(
+      "Failed addon dependency error occurred, contact support.",
+      platformError,
+    );
+
+    const expectedAddonDependencyException = new AddonDependencyException(
+      "Addon dependency error occurred, contact support.",
+      failedAddonDependencyException,
+    );
+
+    tests.platformBrokerMock.selectPlatform.mockRejectedValue(platformError);
+
+    // when
+    const resolveTask = tests.addonService.resolveAddonLocation();
+
+    // then
+    const actualError = await resolveTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedAddonDependencyException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedAddonDependencyException);
+    verifyNoOtherCalls(tests, [tests.platformBrokerMock.selectPlatform, tests.loggingBrokerMock.logError]);
+  });
 });
