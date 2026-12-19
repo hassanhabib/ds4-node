@@ -260,7 +260,7 @@ describe("EngineService validations", () => {
   it("ShouldRenderChatWithoutSystemOrThinkMode", async () => {
     // given
     const tests = createEngineServiceTests();
-    const { system: _system, thinkMode: _thinkMode, ...inputChatRender } = createRandomChatRender();
+    const inputChatRender = { messages: createRandomChatRender().messages, contextSize: createRandomNumber(1024, 262_144) };
     tests.engineBrokerMock.renderChat.mockResolvedValue(Int32Array.from([7]));
 
     // when
