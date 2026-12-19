@@ -101,4 +101,22 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.closeEngine).toHaveBeenCalledWith(inputEngine);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.closeEngine]);
   });
+
+  it("ShouldRetrieveEngineDescription", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const nativeDescription = createRandomEngineDescription();
+    const expectedDescription: EngineDescription = { ...nativeDescription, family: "qwen4-35b-a3b", backend: "cuda" };
+    tests.engineBrokerMock.selectEngineDescription.mockResolvedValue(nativeDescription);
+
+    // when
+    const actualDescription = await tests.engineService.retrieveEngineDescription(inputEngine);
+
+    // then
+    expect(actualDescription).toEqual(expectedDescription);
+    expect(tests.engineBrokerMock.selectEngineDescription).toHaveBeenCalledTimes(1);
+    expect(tests.engineBrokerMock.selectEngineDescription).toHaveBeenCalledWith(inputEngine);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectEngineDescription]);
+  });
 });
