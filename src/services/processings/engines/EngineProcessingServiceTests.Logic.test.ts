@@ -406,4 +406,21 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.retrieveDefaultSampling).toHaveBeenCalledWith(opened.engine, "none", created.session.contextSize);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveDefaultSampling]);
   });
+
+  it("ShouldRetrieveContextMemoryEstimate", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const inputContextSize = createRandomNumber();
+    const expectedEstimate = { contextSize: inputContextSize, totalBytes: 1, rawBytes: 1, compressedBytes: 1, scratchBytes: 1, prefillCap: 1 };
+    tests.engineServiceMock.retrieveContextMemoryEstimate.mockResolvedValue(expectedEstimate);
+
+    // when
+    const actualEstimate = await tests.engineProcessingService.retrieveContextMemoryEstimate(inputContextSize);
+
+    // then
+    expect(actualEstimate).toEqual(expectedEstimate);
+    expect(tests.engineServiceMock.retrieveContextMemoryEstimate).toHaveBeenCalledWith(opened.engine, inputContextSize);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.retrieveContextMemoryEstimate]);
+  });
 });
