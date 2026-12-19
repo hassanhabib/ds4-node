@@ -137,4 +137,27 @@ describe("EngineProcessingService logic", () => {
     expect(tests.engineServiceMock.freeSession).toHaveBeenCalledWith(created.handle);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.freeSession]);
   });
+
+  it("ShouldRenderChatPrompt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const created = await createSession(tests);
+    const inputChatPrompt = { messages: [{ role: "user" as const, content: createRandomString() }], system: createRandomString(), thinkMode: "high" as const };
+    const expectedTokenIds = [createRandomNumber(), createRandomNumber()];
+    tests.engineServiceMock.renderChat.mockResolvedValue(expectedTokenIds);
+
+    // when
+    const actualTokenIds = await tests.engineProcessingService.renderChatPrompt(created.session, inputChatPrompt);
+
+    // then
+    expect(actualTokenIds).toEqual(expectedTokenIds);
+    expect(tests.engineServiceMock.renderChat).toHaveBeenCalledWith(opened.engine, {
+      messages: inputChatPrompt.messages,
+      system: inputChatPrompt.system,
+      thinkMode: "high",
+      contextSize: created.session.contextSize,
+    });
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.renderChat]);
+  });
 });
