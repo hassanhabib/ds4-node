@@ -56,4 +56,25 @@ describe("EnginesClient", () => {
     expect(last).toEqual({ done: true, value: outcome });
     expect(tests.processingMock.generate).toHaveBeenCalledWith(session, request, undefined);
   });
+
+  it.each([
+    (inner: Error) => new EngineProcessingValidationException(createRandomString(), inner),
+    (inner: Error) => new EngineProcessingDependencyValidationException(createRandomString(), inner),
+  ])("ShouldThrowClientValidationExceptionIfValidationErrorOccurs", async (createException) => {
+    // given
+    const tests = createEnginesClientTests();
+    const innerError = new Error(createRandomString());
+    tests.processingMock.openEngineModel.mockRejectedValue(createException(innerError));
+
+    const expectedException = new EngineClientValidationException(
+      "Engine client validation error occurred, fix the errors and try again.",
+      innerError,
+    );
+
+    // when
+    const actualError = await tests.enginesClient.openModel(engineOpen).catch((error: unknown) => error);
+
+    // then
+    expectSameExceptionAs(actualError, expectedException);
+  });
 });
