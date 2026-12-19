@@ -162,4 +162,21 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.selectDefaultSampling).toHaveBeenCalledWith(inputEngine, { thinkMode: "none", contextSize: inputContextSize });
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectDefaultSampling]);
   });
+
+  it("ShouldTokenizeText", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputText = createRandomString();
+    const expectedTokenIds = createRandomTokenIds();
+    tests.engineBrokerMock.tokenizeText.mockResolvedValue(Int32Array.from(expectedTokenIds));
+
+    // when
+    const actualTokenIds = await tests.engineService.tokenizeText(inputEngine, inputText);
+
+    // then
+    expect(actualTokenIds).toEqual(expectedTokenIds);
+    expect(tests.engineBrokerMock.tokenizeText).toHaveBeenCalledWith(inputEngine, inputText);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.tokenizeText]);
+  });
 });
