@@ -119,4 +119,30 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.selectEngineDescription).toHaveBeenCalledWith(inputEngine);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectEngineDescription]);
   });
+
+  it("ShouldRetrieveContextMemoryEstimate", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputContextSize = createRandomNumber(1024, 262_144);
+
+    const nativeMemory = {
+      totalBytes: createRandomNumber(),
+      rawBytes: createRandomNumber(),
+      compressedBytes: createRandomNumber(),
+      scratchBytes: createRandomNumber(),
+      prefillCap: createRandomNumber(),
+    };
+
+    const expectedEstimate: ContextMemoryEstimate = { contextSize: inputContextSize, ...nativeMemory };
+    tests.engineBrokerMock.selectContextMemory.mockResolvedValue(nativeMemory);
+
+    // when
+    const actualEstimate = await tests.engineService.retrieveContextMemoryEstimate(inputEngine, inputContextSize);
+
+    // then
+    expect(actualEstimate).toEqual(expectedEstimate);
+    expect(tests.engineBrokerMock.selectContextMemory).toHaveBeenCalledWith(inputEngine, inputContextSize);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectContextMemory]);
+  });
 });
