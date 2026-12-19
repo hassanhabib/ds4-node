@@ -181,4 +181,91 @@ describe("EngineService exceptions", () => {
       verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate, tests.loggingBrokerMock.logError]);
     },
   );
+
+  it.each(["DS4_ADDON_INTERNAL", "ERR_DLOPEN_FAILED", "ENOMEM"])(
+    "ShouldThrowDependencyExceptionOnOpenIfDependencyErrorOccursAndLogIt",
+    async (dependencyCode) => {
+      // given
+      const tests = createEngineServiceTests();
+      prepareOpen(tests);
+      const dependencyError = createErrorWithCode(dependencyCode);
+
+      const failedEngineDependencyException = new FailedEngineDependencyException(
+        "Failed engine dependency error occurred, contact support.",
+        dependencyError,
+      );
+
+      const expectedEngineDependencyException = new EngineDependencyException(
+        "Engine dependency error occurred, contact support.",
+        failedEngineDependencyException,
+      );
+
+      tests.engineBrokerMock.openEngine.mockRejectedValue(dependencyError);
+
+      // when
+      const openTask = tests.engineService.openEngine(createRandomEngineOpen());
+
+      // then
+      const actualError = await openTask.catch((error: unknown) => error);
+      expectSameExceptionAs(actualError, expectedEngineDependencyException);
+      expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+      verifyNoOtherCalls(tests, [...openCalls(tests), tests.loggingBrokerMock.logError]);
+    },
+  );
+
+  it("ShouldThrowServiceExceptionOnOpenIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    prepareOpen(tests);
+    const serviceError = new Error(createRandomString());
+
+    const failedEngineServiceException = new FailedEngineServiceException(
+      "Failed engine service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedEngineServiceException = new EngineServiceException(
+      "Engine service error occurred, contact support.",
+      failedEngineServiceException,
+    );
+
+    tests.engineBrokerMock.openEngine.mockRejectedValue(serviceError);
+
+    // when
+    const openTask = tests.engineService.openEngine(createRandomEngineOpen());
+
+    // then
+    const actualError = await openTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineServiceException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineServiceException);
+    verifyNoOtherCalls(tests, [...openCalls(tests), tests.loggingBrokerMock.logError]);
+  });
+
+  it("ShouldThrowServiceExceptionOnGenerateIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const serviceError = new Error(createRandomString());
+
+    const failedEngineServiceException = new FailedEngineServiceException(
+      "Failed engine service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedEngineServiceException = new EngineServiceException(
+      "Engine service error occurred, contact support.",
+      failedEngineServiceException,
+    );
+
+    tests.engineBrokerMock.generate.mockRejectedValue(serviceError);
+
+    // when
+    const generateTask = tests.engineService.generate(createSessionHandle(), createRandomGenerationRequest(), createRandomNumber(), () => {}, () => {});
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineServiceException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate, tests.loggingBrokerMock.logError]);
+  });
 });
