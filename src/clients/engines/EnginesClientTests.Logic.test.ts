@@ -95,4 +95,18 @@ describe("EnginesClient", () => {
     // then
     expectSameExceptionAs(actualError, expectedException);
   });
+
+  it("ShouldThrowClientServiceExceptionIfServiceErrorOccurs", async () => {
+    // given
+    const tests = createEnginesClientTests();
+    const serviceError = new Error(createRandomString());
+    tests.processingMock.closeEngineModel.mockRejectedValue(serviceError);
+    const expectedException = new EngineClientServiceException("Engine client service error occurred, contact support.", serviceError);
+
+    // when
+    const actualError = await tests.enginesClient.closeModel().catch((error: unknown) => error);
+
+    // then
+    expectSameExceptionAs(actualError, expectedException);
+  });
 });
