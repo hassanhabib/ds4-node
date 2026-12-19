@@ -356,4 +356,21 @@ describe("EngineProcessingService logic", () => {
     // then
     expect(order).toEqual(["first started", "first ending", "second started"]);
   });
+
+  it("ShouldTokenizeText", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    const inputText = createRandomString();
+    const expectedTokenIds = [createRandomNumber()];
+    tests.engineServiceMock.tokenizeText.mockResolvedValue(expectedTokenIds);
+
+    // when
+    const actualTokenIds = await tests.engineProcessingService.tokenizeText(inputText);
+
+    // then
+    expect(actualTokenIds).toEqual(expectedTokenIds);
+    expect(tests.engineServiceMock.tokenizeText).toHaveBeenCalledWith(opened.engine, inputText);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.tokenizeText]);
+  });
 });
