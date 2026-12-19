@@ -50,4 +50,31 @@ describe("AddonService.resolveAddonLocation exceptions", () => {
       tests.loggingBrokerMock.logError,
     ]);
   });
+
+  it("ShouldThrowCriticalDependencyExceptionOnResolveIfNoAddonIsPresentAndLogIt", async () => {
+    // given
+    const tests = createAddonServiceTests();
+    const packageDirectory = `/${createRandomString()}/ds4-node`;
+    setMachine(tests, "linux", "x64", packageDirectory, []);
+
+    const notFoundAddonException = new NotFoundAddonException(
+      `No ds4 addon is installed for linux-x64 (looked for linux-x64-cuda, linux-x64-rocm, linux-x64-cpu under ${packageDirectory}/bins): ` +
+        "reinstall the package with network access, or build it with `npm run build:native`.",
+    );
+
+    const expectedAddonDependencyException = new AddonDependencyException(
+      "Addon dependency error occurred, contact support.",
+      notFoundAddonException,
+    );
+
+    // when
+    const resolveTask = tests.addonService.resolveAddonLocation();
+
+    // then
+    const actualError = await resolveTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedAddonDependencyException);
+    expect(tests.platformBrokerMock.selectFileExists).toHaveBeenCalledTimes(3);
+    expect(tests.loggingBrokerMock.logCritical).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logCritical.mock.calls[0]?.[0], expectedAddonDependencyException);
+  });
 });
