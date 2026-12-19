@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+
+import { ClosedEngineException } from "../../../models/foundations/engines/exceptions/ClosedEngineException.js";
+import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
+import { EngineDependencyValidationException } from "../../../models/foundations/engines/exceptions/EngineDependencyValidationException.js";
+import { EngineServiceException } from "../../../models/foundations/engines/exceptions/EngineServiceException.js";
+import { FailedEngineDependencyException } from "../../../models/foundations/engines/exceptions/FailedEngineDependencyException.js";
+import { FailedEngineGenerationException } from "../../../models/foundations/engines/exceptions/FailedEngineGenerationException.js";
+import { FailedEngineOpenException } from "../../../models/foundations/engines/exceptions/FailedEngineOpenException.js";
+import { FailedEngineServiceException } from "../../../models/foundations/engines/exceptions/FailedEngineServiceException.js";
+import { FailedEngineSessionException } from "../../../models/foundations/engines/exceptions/FailedEngineSessionException.js";
+import { InvalidArgumentEngineException } from "../../../models/foundations/engines/exceptions/InvalidArgumentEngineException.js";
+import {
+  createEngineHandle,
+  createEngineServiceTests,
+  createErrorWithCode,
+  createRandomEngineOpen,
+  createRandomGenerationRequest,
+  createRandomNumber,
+  createRandomString,
+  createSessionHandle,
+  expectSameExceptionAs,
+  verifyNoOtherCalls,
+  type EngineServiceTests,
+} from "./EngineServiceTests.js";
+
+function prepareOpen(tests: EngineServiceTests): void {
+  tests.environmentBrokerMock.selectTemporaryDirectory.mockResolvedValue("/tmp");
+  tests.environmentBrokerMock.selectProcessId.mockResolvedValue(createRandomNumber());
+  tests.environmentBrokerMock.updateVariable.mockResolvedValue();
+}
+
+const openCalls = (tests: EngineServiceTests) => [
+  tests.environmentBrokerMock.selectTemporaryDirectory,
+  tests.environmentBrokerMock.selectProcessId,
+  tests.environmentBrokerMock.updateVariable,
+  tests.engineBrokerMock.openEngine,
+];
+
+describe("EngineService exceptions", () => {
+  it("ShouldThrowDependencyValidationExceptionOnOpenIfEngineRefusesTheModelAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    prepareOpen(tests);
+    const openError = createErrorWithCode("DS4_OPEN_FAILED");
+
+    const failedEngineOpenException = new FailedEngineOpenException(
+      "Failed engine open error occurred: the model could not be opened on this machine, see the engine's report.",
+      openError,
+    );
+
+    const expectedEngineDependencyValidationException = new EngineDependencyValidationException(
+      "Engine dependency validation error occurred, fix the errors and try again.",
+      failedEngineOpenException,
+    );
+
+    tests.engineBrokerMock.openEngine.mockRejectedValue(openError);
+
+    // when
+    const openTask = tests.engineService.openEngine(createRandomEngineOpen());
+
+    // then
+    const actualError = await openTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineDependencyValidationException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineDependencyValidationException);
+    verifyNoOtherCalls(tests, [...openCalls(tests), tests.loggingBrokerMock.logError]);
+  });
+});
