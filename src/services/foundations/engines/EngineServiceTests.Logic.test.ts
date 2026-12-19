@@ -223,4 +223,21 @@ describe("EngineService logic", () => {
       expect.objectContaining({ thinkMode: "42", assistantPrefix: false }),
     );
   });
+
+  it("ShouldRetrieveTokenBytes", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputEngine = createEngineHandle();
+    const inputTokenId = createRandomNumber(0, 150_000);
+    const expectedBytes = Uint8Array.from([0x48, 0x69]);
+    tests.engineBrokerMock.selectTokenBytes.mockResolvedValue(expectedBytes);
+
+    // when
+    const actualBytes = await tests.engineService.retrieveTokenBytes(inputEngine, inputTokenId);
+
+    // then
+    expect(actualBytes).toBe(expectedBytes);
+    expect(tests.engineBrokerMock.selectTokenBytes).toHaveBeenCalledWith(inputEngine, inputTokenId);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectTokenBytes]);
+  });
 });
