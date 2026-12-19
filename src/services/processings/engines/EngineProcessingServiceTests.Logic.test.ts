@@ -248,4 +248,23 @@ describe("EngineProcessingService logic", () => {
     expect(actualResult.answer).toBe("€");
     expect(actualResult.pieces.map((piece) => piece.text)).toEqual(["", "€"]);
   });
+
+  it("ShouldReportProgressWhileGenerating", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const expectedProgress = { event: "prefill", current: 3, total: 9 };
+    tests.engineServiceMock.generate.mockImplementation(async (_session, _request, _contextSize, _onToken, onProgress) => {
+      onProgress(expectedProgress);
+      return createRandomOutcome();
+    });
+    const received: unknown[] = [];
+
+    // when
+    await tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest(), { onProgress: (progress) => received.push(progress) });
+
+    // then
+    expect(received).toEqual([expectedProgress]);
+  });
 });
