@@ -195,4 +195,18 @@ describe("EngineService validations", () => {
     const actualError = await renderTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidChatRenderException);
   });
+
+  it("ShouldThrowValidationExceptionOnGenerateIfGenerationRequestIsNullAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const nullGenerationRequest = null as unknown as GenerationRequest;
+    const nullGenerationRequestException = new NullGenerationRequestException("Generation request is null.");
+
+    // when
+    const generateTask = tests.engineService.generate(createSessionHandle(), nullGenerationRequest, createRandomNumber(), () => {}, () => {});
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, nullGenerationRequestException);
+  });
 });
