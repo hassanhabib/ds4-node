@@ -320,4 +320,58 @@ describe("EngineService logic", () => {
     expect(tests.engineBrokerMock.selectSessionPosition).toHaveBeenCalledWith(inputSession);
     verifyNoOtherCalls(tests, [tests.engineBrokerMock.selectSessionPosition]);
   });
+
+  it("ShouldGenerate", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const inputSession = createSessionHandle();
+    const randomGenerationRequest = createRandomGenerationRequest();
+    const inputGenerationRequest = structuredClone(randomGenerationRequest);
+    const inputContextSize = createRandomNumber(1024, 262_144);
+    const nativeOutcome = createRandomNativeOutcome();
+    const expectedOutcome: GenerationOutcome = { ...nativeOutcome, finishReason: "stop" };
+    const streamedTokenIds = createRandomTokenIds();
+    const streamedProgress: GenerationProgress = { event: "prefill", current: createRandomNumber(), total: createRandomNumber() };
+
+    const expectedNativeOptions = {
+      thinkMode: "none",
+      contextSize: inputContextSize,
+      maxNewTokens: inputGenerationRequest.maxNewTokens,
+      temperature: 0.7,
+      topK: 40,
+      topP: 0.9,
+      minP: 0.05,
+      presencePenalty: 1.5,
+      seed: inputGenerationRequest.sampling?.seed,
+    };
+
+    tests.engineBrokerMock.generate.mockImplementation(async (_session, _prompt, _options, onToken, onProgress) => {
+      onProgress(streamedProgress.event, streamedProgress.current, streamedProgress.total);
+      for (const tokenId of streamedTokenIds) onToken(tokenId);
+      return nativeOutcome;
+    });
+
+    const receivedTokenIds: number[] = [];
+    const receivedProgress: GenerationProgress[] = [];
+
+    // when
+    const actualOutcome = await tests.engineService.generate(
+      inputSession,
+      inputGenerationRequest,
+      inputContextSize,
+      (tokenId) => receivedTokenIds.push(tokenId),
+      (progress) => receivedProgress.push(progress),
+    );
+
+    // then
+    expect(actualOutcome).toEqual(expectedOutcome);
+    expect(receivedTokenIds).toEqual(streamedTokenIds);
+    expect(receivedProgress).toEqual([streamedProgress]);
+    expect(tests.engineBrokerMock.generate).toHaveBeenCalledTimes(1);
+    const [actualSession, actualPrompt, actualOptions] = tests.engineBrokerMock.generate.mock.calls[0]!;
+    expect(actualSession).toBe(inputSession);
+    expect(Array.from(actualPrompt)).toEqual(inputGenerationRequest.promptTokenIds);
+    expect(actualOptions).toEqual(expectedNativeOptions);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.generate]);
+  });
 });
