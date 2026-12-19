@@ -232,4 +232,20 @@ describe("EngineProcessingService logic", () => {
     // then
     expect(actualResult.pieces).toEqual([{ tokenId: 1, text: "Oui", segment: "answer" }]);
   });
+
+  it("ShouldDecodeMultiByteCharactersAcrossTokens", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await openModel(tests);
+    const created = await createSession(tests);
+    const euro = bytesOf("€");
+    setGeneration(tests, [{ id: 1, bytes: euro.slice(0, 1) }, { id: 2, bytes: euro.slice(1) }], createRandomOutcome());
+
+    // when
+    const actualResult = await tests.engineProcessingService.generateAll(created.session, createRandomGenerationRequest());
+
+    // then
+    expect(actualResult.answer).toBe("€");
+    expect(actualResult.pieces.map((piece) => piece.text)).toEqual(["", "€"]);
+  });
 });
