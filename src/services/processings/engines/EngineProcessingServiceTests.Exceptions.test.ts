@@ -152,4 +152,21 @@ describe("EngineProcessingService exceptions", () => {
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.generate, tests.loggingBrokerMock.logError]);
   });
+
+  it("ShouldCloseEngineModelEvenIfASessionWillNotFreeAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const opened = await openModel(tests);
+    await createSession(tests);
+    tests.engineServiceMock.freeSession.mockRejectedValue(new EngineDependencyException(createRandomString(), new Error(createRandomString())));
+    tests.engineServiceMock.closeEngine.mockResolvedValue();
+
+    // when
+    await tests.engineProcessingService.closeEngineModel();
+
+    // then
+    expect(tests.engineServiceMock.closeEngine).toHaveBeenCalledWith(opened.engine);
+    expect(tests.loggingBrokerMock.logWarning).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.freeSession, tests.engineServiceMock.closeEngine, tests.loggingBrokerMock.logWarning]);
+  });
 });
