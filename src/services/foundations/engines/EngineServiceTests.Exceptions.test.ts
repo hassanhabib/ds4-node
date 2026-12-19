@@ -66,4 +66,31 @@ describe("EngineService exceptions", () => {
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineDependencyValidationException);
     verifyNoOtherCalls(tests, [...openCalls(tests), tests.loggingBrokerMock.logError]);
   });
+
+  it("ShouldThrowDependencyValidationExceptionOnCreateSessionIfEngineRefusesTheSessionAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const sessionError = createErrorWithCode("DS4_SESSION_FAILED");
+
+    const failedEngineSessionException = new FailedEngineSessionException(
+      "Failed engine session error occurred: the session could not be created, see the engine's report.",
+      sessionError,
+    );
+
+    const expectedEngineDependencyValidationException = new EngineDependencyValidationException(
+      "Engine dependency validation error occurred, fix the errors and try again.",
+      failedEngineSessionException,
+    );
+
+    tests.engineBrokerMock.createSession.mockRejectedValue(sessionError);
+
+    // when
+    const createTask = tests.engineService.createSession(createEngineHandle(), createRandomNumber());
+
+    // then
+    const actualError = await createTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineDependencyValidationException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineBrokerMock.createSession, tests.loggingBrokerMock.logError]);
+  });
 });
