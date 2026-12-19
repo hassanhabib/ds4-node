@@ -112,4 +112,18 @@ describe("EngineService validations", () => {
     const actualError = await closeTask.catch((error: unknown) => error);
     expectValidationException(tests, actualError, invalidEngineHandleException);
   });
+
+  it("ShouldThrowValidationExceptionIfSessionHandleIsNullAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const nullSession = null as unknown as SessionHandle;
+    const invalidSessionHandleException = new InvalidSessionHandleException("Session handle is null. Create a session and try again.");
+
+    // when
+    const freeTask = tests.engineService.freeSession(nullSession);
+
+    // then
+    const actualError = await freeTask.catch((error: unknown) => error);
+    expectValidationException(tests, actualError, invalidSessionHandleException);
+  });
 });
