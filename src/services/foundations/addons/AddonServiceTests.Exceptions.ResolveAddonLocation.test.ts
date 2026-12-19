@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import { AddonDependencyException } from "../../../models/foundations/addons/exceptions/AddonDependencyException.js";
+import { AddonDependencyValidationException } from "../../../models/foundations/addons/exceptions/AddonDependencyValidationException.js";
+import { AddonServiceException } from "../../../models/foundations/addons/exceptions/AddonServiceException.js";
+import { FailedAddonDependencyException } from "../../../models/foundations/addons/exceptions/FailedAddonDependencyException.js";
+import { FailedAddonServiceException } from "../../../models/foundations/addons/exceptions/FailedAddonServiceException.js";
+import { NotFoundAddonException } from "../../../models/foundations/addons/exceptions/NotFoundAddonException.js";
+import { UnsupportedPlatformAddonException } from "../../../models/foundations/addons/exceptions/UnsupportedPlatformAddonException.js";
+import {
+  createAddonServiceTests,
+  createErrorWithCode,
+  createRandomString,
+  expectSameExceptionAs,
+  setMachine,
+  verifyNoOtherCalls,
+} from "./AddonServiceTests.js";
+
+describe("AddonService.resolveAddonLocation exceptions", () => {
+  it.each([
+    ["win32", "x64"],
+    ["darwin", "x64"],
+    ["freebsd", "x64"],
+    ["linux", "ia32"],
+  ])("ShouldThrowDependencyValidationExceptionOnResolveIfPlatformIsUnsupportedAndLogIt", async (platform, architecture) => {
+    // given
+    const tests = createAddonServiceTests();
+    setMachine(tests, platform, architecture, `/${createRandomString()}`, []);
+
+    const unsupportedPlatformAddonException = new UnsupportedPlatformAddonException(
+      `ds4 does not run on ${platform}-${architecture}: it builds for Apple Silicon Macs and Linux (CUDA, ROCm) only.`,
+    );
+
+    const expectedAddonDependencyValidationException = new AddonDependencyValidationException(
+      "Addon dependency validation error occurred, fix the errors and try again.",
+      unsupportedPlatformAddonException,
+    );
+
+    // when
+    const resolveTask = tests.addonService.resolveAddonLocation();
+
+    // then
+    const actualError = await resolveTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedAddonDependencyValidationException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedAddonDependencyValidationException);
+    verifyNoOtherCalls(tests, [
+      tests.platformBrokerMock.selectPlatform,
+      tests.platformBrokerMock.selectArchitecture,
+      tests.loggingBrokerMock.logError,
+    ]);
+  });
+});
