@@ -84,7 +84,11 @@ jobs:
       - name: Install ROCm toolkit
         if: matrix.backend == 'rocm'
         run: |
-          wget -q https://repo.radeon.com/amdgpu-install/latest/ubuntu/noble/amdgpu-install_7.1.70100-1_all.deb -O amdgpu-install.deb
+          # The installer package name carries its own version; take whichever one the "latest"
+          # listing holds rather than pinning a name that disappears on the next AMD release.
+          DEB=$(curl -fsSL https://repo.radeon.com/amdgpu-install/latest/ubuntu/noble/ | grep -o 'amdgpu-install_[0-9.-]*_all\.deb' | head -1)
+          test -n "$DEB"
+          wget -q "https://repo.radeon.com/amdgpu-install/latest/ubuntu/noble/$DEB" -O amdgpu-install.deb
           sudo apt-get install -y ./amdgpu-install.deb
           sudo amdgpu-install -y --usecase=rocm --no-dkms
           echo "/opt/rocm/bin" >> "$GITHUB_PATH"
