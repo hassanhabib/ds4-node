@@ -70,7 +70,7 @@ memory each needs (64 to 128 GB for most of them).
 ## Install
 
 ```
-npm i ds4-node
+npm i @hassanhabib/ds4-node
 ```
 
 Node 20 or later. `npm install` fetches the prebuilt addon for the machine from this package's
@@ -89,7 +89,7 @@ the addon on a Linux machine that has more than one.
 ## Use
 
 ```ts
-import { Ds4Client } from "ds4-node";
+import { Ds4Client } from "@hassanhabib/ds4-node";
 
 const ds4 = await Ds4Client.create({ logger: console });
 

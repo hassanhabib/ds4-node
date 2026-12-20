@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Published as `@hassanhabib/ds4-node` (npm refused the bare name as too close to an existing
+  package). package.json names the repository, as npm's provenance check requires. The ROCm
+  prebuilt's toolkit install reads the installer name from AMD's listing. No engine or API change.
+
 ## 0.1.0
 
 First release.

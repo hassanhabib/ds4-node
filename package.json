@@ -1,12 +1,20 @@
 {
-  "name": "ds4-node",
-  "version": "0.1.0",
+  "name": "@hassanhabib/ds4-node",
+  "version": "0.1.1",
   "description": "Run the ds4 (DwarfStar) inference engine from Node.js: a native in-process binding behind a typed, Standard-compliant API.",
   "author": {
     "name": "Hassan Habib",
     "email": "hassan@bestbytes.ai"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hassanhabib/ds4-node.git"
+  },
+  "homepage": "https://github.com/hassanhabib/ds4-node#readme",
+  "bugs": {
+    "url": "https://github.com/hassanhabib/ds4-node/issues"
+  },
   "keywords": [
     "ds4",
     "dwarfstar",
